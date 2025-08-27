@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CentralCinema - Your Movie Destination</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%); min-height: 100vh; }
+        .movie-card { transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); cursor: pointer; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); will-change: transform; }
+        .movie-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3); background: rgba(255, 255, 255, 0.1); }
+        .admin-panel, .details-modal-content { background: rgba(15, 15, 35, 0.95); backdrop-filter: blur(20px); border: 2px solid #ff6b6b; }
+        .movie-thumbnail { background: linear-gradient(45deg, #667eea, #764ba2); padding-top: 140%; position: relative; border-radius: 12px; overflow: hidden; }
+        .movie-thumbnail img { transition: opacity 0.3s ease-in-out; }
+        .hero-section { background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=2525&auto=format&fit=crop'); background-size: cover; background-position: center; }
+        .search-bar, .form-input { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); color: white; }
+        .search-bar:focus, .form-input:focus { background: rgba(255, 255, 255, 0.15); border-color: #667eea; outline: none; }
+        .form-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+        .form-input option { background-color: #1f2937; color: white; }
+        .modal-overlay { background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(5px); }
+        .admin-only, .user-only, .logged-out-only { display: none; }
+        .reaction-btn { transition: transform 0.2s ease, filter 0.2s ease; }
+        .reaction-btn:hover { transform: scale(1.1); filter: brightness(1.2); }
+        .search-result-item:hover { background-color: rgba(255, 255, 255, 0.1); }
+        .filter-btn { padding: 0.5rem 1rem; border-radius: 9999px; font-weight: 500; transition: all 0.3s ease; }
+        .filter-btn.active { background: linear-gradient(45deg, #ff6b6b, #ee5a24); color: white; }
+        .filter-btn:not(.active) { background-color: rgba(255,255,255,0.1); color: #d1d5db; }
+        .filter-btn:not(.active):hover { background-color: rgba(255,255,255,0.2); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; }
+        .animation-delay-300 { animation-delay: 0.3s; }
+        .animation-delay-500 { animation-delay: 0.5s; }
+    </style>
+</head>
+<body class="overflow-x-hidden text-gray-200">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-40 bg-black/80 backdrop-blur-md shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <h1 class="text-2xl font-bold text-white"><i class="fas fa-film text-red-500 mr-2"></i>CentralCinema</h1>
+                <div class="hidden md:flex items-center space-x-4">
+                    <a href="#home" class="text-gray-300 hover:text-white">Home</a>
+                    <a href="#movies" class="text-gray-300 hover:text-white">Movies</a>
+                    <button id="requestMovieBtnNav" class="user-only text-gray-300 hover:text-white">Request a Movie</button>
+                    <a href="admin.html" class="admin-only bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-lg">Admin Panel</a>
+                    <button id="signInBtn" class="logged-out-only bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg">Sign In / Up</button>
+                    <button id="signOutBtn" class="user-only admin-only bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Sign Out</button>
+                </div>
+                <button onclick="toggleMobileMenu()" class="md:hidden text-white"><i id="mobile-menu-icon" class="fas fa-bars text-xl"></i></button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="md:hidden bg-black/90 hidden">
+            <div class="px-4 py-4 space-y-3">
+                <a href="#home" onclick="toggleMobileMenu()" class="block text-gray-300">Home</a>
+                <a href="#movies" onclick="toggleMobileMenu()" class="block text-gray-300">Movies</a>
+                <button id="requestMovieBtnMobile" class="user-only w-full text-left text-gray-300">Request a Movie</button>
+                <a href="admin.html" class="admin-only block bg-yellow-500 text-white py-2 px-4 rounded-lg">Admin Panel</a>
+                <button id="signInBtnMobile" class="logged-out-only w-full text-left bg-red-500 text-white py-2 px-4 rounded-lg">Sign In / Up</button>
+                <button id="signOutBtnMobile" class="user-only admin-only w-full text-left bg-gray-600 text-white py-2 px-4 rounded-lg">Sign Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section min-h-screen flex items-center justify-center pt-16">
+        <div class="text-center px-4 max-w-4xl mx-auto">
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-bold text-white mb-6 animate-fade-in-up">Discover Amazing Movies</h1>
+            <p class="text-lg sm:text-xl text-gray-300 mb-8 max-w-2xl mx-auto animate-fade-in-up animation-delay-300">Explore our curated collection of the best movies from around the world.</p>
+            <div id="search-container" class="max-w-md mx-auto mb-8 relative animate-fade-in-up animation-delay-500">
+                <div class="relative">
+                    <input type="text" id="search-input" placeholder="Search movies..." class="search-bar w-full px-4 py-3 pl-12 rounded-full">
+                    <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+                <!-- **FIXED** Added z-index to ensure it's on top -->
+                <div id="search-results" class="absolute top-full left-0 right-0 mt-2 bg-gray-800 rounded-lg shadow-lg z-50 hidden max-h-72 overflow-y-auto"></div>
+            </div>
+            <!-- **UPDATED** Added ID to the button -->
+            <button id="browse-movies-btn" onclick="scrollToMovies()" class="bg-gradient-to-r from-red-500 to-pink-500 text-white px-8 py-4 rounded-full font-semibold shadow-lg animate-fade-in-up animation-delay-500">
+                <i class="fas fa-play mr-2"></i>Browse Movies
+            </button>
+        </div>
+    </section>
+
+    <!-- Movies Section -->
+    <section id="movies" class="py-16 sm:py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Featured Movies</h2>
+                <div id="category-filter-container" class="flex flex-wrap justify-center gap-3 mb-4">
+                    <button class="filter-btn category-filter active" data-category="all">All</button>
+                    <button class="filter-btn category-filter" data-category="hollywood">Hollywood</button>
+                    <button class="filter-btn category-filter" data-category="bollywood">Bollywood</button>
+                    <button class="filter-btn category-filter" data-category="south">South Movies</button>
+                    <button class="filter-btn category-filter" data-category="hindi-dubbed">Hindi Dubbed</button>
+                    <button class="filter-btn category-filter" data-category="anime">Anime</button>
+                </div>
+                <div id="genre-filter-container" class="flex flex-wrap justify-center gap-3">
+                    <button class="filter-btn genre-filter active" data-genre="all">All Genres</button>
+                    <button class="filter-btn genre-filter" data-genre="action">Action</button>
+                    <button class="filter-btn genre-filter" data-genre="comedy">Comedy</button>
+                    <button class="filter-btn genre-filter" data-genre="drama">Drama</button>
+                    <button class="filter-btn genre-filter" data-genre="thriller">Thriller</button>
+                    <button class="filter-btn genre-filter" data-genre="horror">Horror</button>
+                </div>
+            </div>
+            <div id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            <div id="loadingIndicator" class="text-center py-12">
+                 <i class="fas fa-spinner fa-spin text-4xl text-white"></i>
+                 <p class="mt-4 text-lg">Loading movies...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-black/40 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="flex justify-center items-center space-x-2 mb-4">
+                <i class="fas fa-film text-red-500"></i>
+                <p class="text-white font-medium">CentralCinema - Your Movie Destination</p>
+            </div>
+            <div class="flex items-center justify-center space-x-1 text-gray-400 text-sm mb-4">
+                <p>Can't find a movie?</p>
+                <button id="requestMovieBtnFooter" class="text-indigo-400 hover:underline">Request it here</button>
+            </div>
+            <p class="text-gray-400 text-sm">© 2024 CentralCinema. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Admin Panel Modal -->
+    <div id="admin-panel" class="fixed inset-0 z-50 hidden modal-overlay flex items-center justify-center p-4">
+        <div class="admin-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 relative">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-white"><i class="fas fa-shield-alt text-red-500 mr-2"></i>Admin Panel</h2>
+                <button onclick="closeModal('admin-panel')" class="text-gray-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="mb-8 p-4 border border-green-500 rounded-lg">
+                <h3 class="text-lg font-semibold text-white mb-4">Movie Analytics</h3>
+                <div id="analytics-container" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            </div>
+            <div class="mb-8 p-4 border border-blue-500 rounded-lg">
+                <h3 class="text-lg font-semibold text-white mb-4">Fetch Movie from OMDb</h3>
+                <div class="flex space-x-2">
+                    <input type="text" id="omdb-search-input" class="form-input w-full px-4 py-2 rounded-lg" placeholder="Enter movie title to fetch...">
+                    <button type="button" id="omdb-fetch-btn" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold">Fetch</button>
+                </div>
+                <div id="omdb-results-container" class="mt-4 max-h-48 overflow-y-auto"></div>
+            </div>
+            <div class="mb-8">
+                <h3 id="form-title" class="text-lg font-semibold text-white mb-4">Add / Edit Movie Details</h3>
+                <form id="movie-form" class="space-y-4">
+                    <input type="hidden" id="movie-id">
+                    <input type="text" id="movie-title" class="form-input w-full px-4 py-2 rounded-lg" placeholder="Movie Title" required>
+                    <textarea id="movie-description" class="form-input w-full px-4 py-2 rounded-lg h-24" placeholder="Movie Description" required></textarea>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <select id="movie-category" class="form-input w-full px-4 py-2 rounded-lg" required>
+                            <option value="">Select Category</option>
+                            <option value="hollywood">Hollywood</option>
+                            <option value="bollywood">Bollywood</option>
+                            <option value="south">South Movies</option>
+                            <option value="hindi-dubbed">Hindi Dubbed</option>
+                            <option value="anime">Anime</option>
+                        </select>
+                        <select id="movie-genre" class="form-input w-full px-4 py-2 rounded-lg" required>
+                            <option value="">Select Genre</option>
+                            <option value="action">Action</option>
+                            <option value="comedy">Comedy</option>
+                            <option value="drama">Drama</option>
+                            <option value="thriller">Thriller</option>
+                            <option value="horror">Horror</option>
+                            <option value="romance">Romance</option>
+                            <option value="sci-fi">Sci-Fi</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="number" id="movie-rating" class="form-input w-full px-4 py-2 rounded-lg" min="1" max="10" step="0.1" placeholder="Rating (e.g., 8.5)" required>
+                        <input type="number" id="movie-year" class="form-input w-full px-4 py-2 rounded-lg" min="1900" max="2030" placeholder="Year (e.g., 2024)" required>
+                    </div>
+                    <div class="space-y-2 p-4 border border-gray-700 rounded-lg">
+                        <h4 class="font-semibold text-gray-300">Streaming & Download Links</h4>
+                        <input type="url" id="watch-url" class="form-input w-full px-4 py-2 rounded-lg" placeholder="Watch Online Link (Optional)">
+                        <input type="url" id="movie-link-720p" class="form-input w-full px-4 py-2 rounded-lg" placeholder="720p Download Link (Optional)">
+                        <input type="url" id="movie-link-1080p" class="form-input w-full px-4 py-2 rounded-lg" placeholder="1080p Download Link (Optional)">
+                        <input type="url" id="movie-link-4k" class="form-input w-full px-4 py-2 rounded-lg" placeholder="4K Download Link (Optional)">
+                    </div>
+                    <div>
+                        <label for="movie-poster-url" class="block text-gray-300 text-sm font-medium mb-2">Movie Thumbnail URL</label>
+                        <input type="url" id="movie-poster-url" class="form-input w-full px-4 py-2 rounded-lg" placeholder="Paste image URL here">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-blue-500 text-white py-3 rounded-lg font-semibold">
+                        <i class="fas fa-save mr-2"></i>Save Movie
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden modal-overlay flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md mx-auto p-6 relative">
+            <button onclick="closeModal('authModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl">&times;</button>
+            <h2 id="authTitle" class="text-2xl font-bold text-white mb-4">Sign In</h2>
+            <form id="authForm">
+                <div class="space-y-4">
+                    <input type="email" id="authEmail" placeholder="Email" class="form-input w-full px-4 py-2 rounded-lg" required>
+                    <input type="password" id="authPassword" placeholder="Password" class="form-input w-full px-4 py-2 rounded-lg" required>
+                </div>
+                <div class="mt-6">
+                    <button type="submit" id="authSubmitBtn" class="w-full bg-gradient-to-r from-red-500 to-pink-500 text-white py-3 rounded-lg font-semibold">Sign In</button>
+                </div>
+            </form>
+            <p class="text-center mt-4 text-sm">
+                <span id="authToggleText">Don't have an account?</span>
+                <button id="authToggleBtn" class="text-indigo-400 hover:underline">Sign Up</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Request Modal -->
+    <div id="requestModal" class="fixed inset-0 z-50 hidden modal-overlay flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md mx-auto p-6 relative">
+            <button onclick="closeModal('requestModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl">&times;</button>
+            <h2 class="text-2xl font-bold text-white mb-4">Request a Movie</h2>
+            <p class="text-gray-400 mb-4">Can't find a movie you're looking for? Let us know!</p>
+            <form id="request-form">
+                <textarea id="request-message" class="form-input w-full p-3 rounded-lg h-28" placeholder="Enter movie title and year..." required></textarea>
+                <button type="submit" class="mt-4 w-full bg-gradient-to-r from-green-500 to-blue-500 text-white py-3 rounded-lg font-semibold">Submit Request</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Movie Details Modal -->
+    <div id="details-modal" class="fixed inset-0 z-50 hidden modal-overlay flex items-center justify-center p-4">
+        <div id="details-modal-content" class="details-modal-content w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 relative"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+        let allMovies = [];
+        let currentUser = null;
+        let isAdmin = false;
+        let currentCategoryFilter = 'all';
+        let currentGenreFilter = 'all';
+
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+            const options = { method, headers: { 'Content-Type': 'application/json' }, credentials: 'include' };
+            if (body) options.body = JSON.stringify(body);
+            const response = await fetch(`${API_BASE_URL}/${endpoint}`, options);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'API request failed');
+            return data;
+        }
+
+        function updateUIForAuthState() {
+            const adminElements = document.querySelectorAll('.admin-only');
+            const userElements = document.querySelectorAll('.user-only');
+            const loggedOutElements = document.querySelectorAll('.logged-out-only');
+            
+            adminElements.forEach(el => el.style.display = 'none');
+            userElements.forEach(el => el.style.display = 'none');
+            loggedOutElements.forEach(el => el.style.display = 'none');
+            
+            document.getElementById('requestMovieBtnNav').style.display = 'block';
+            document.getElementById('requestMovieBtnMobile').style.display = 'block';
+            document.getElementById('requestMovieBtnFooter').style.display = 'block';
+
+            if (currentUser) {
+                isAdmin = currentUser.isAdmin;
+                if (isAdmin) {
+                    adminElements.forEach(el => el.style.display = 'block');
+                } else {
+                    userElements.forEach(el => el.style.display = 'block');
+                }
+            } else {
+                loggedOutElements.forEach(el => el.style.display = 'block');
+            }
+            applyFilters();
+        }
+
+        function renderMovies(moviesToRender) {
+            const moviesGrid = document.getElementById('movies-grid');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            loadingIndicator.style.display = 'none';
+            if (moviesToRender.length === 0) {
+                moviesGrid.innerHTML = `<div class="col-span-full text-center py-12"><i class="fas fa-film text-6xl text-gray-600 mb-4"></i><p class="text-gray-400 text-lg">No movies found</p></div>`;
+                return;
+            }
+            moviesGrid.innerHTML = moviesToRender.map(movie => {
+                const posterHtml = (movie.poster_url && movie.poster_url !== 'N/A') 
+                    ? `<img data-src="${movie.poster_url}" class="lazy absolute inset-0 w-full h-full object-cover opacity-0" alt="${movie.title}" onload="this.style.opacity=1" onerror="this.style.display='none'">`
+                    : '';
+
+                return `
+                    <div onclick="openMovieDetails(${movie.id})" class="movie-card block rounded-2xl shadow-xl overflow-hidden">
+                        <div class="movie-thumbnail">
+                           ${posterHtml}
+                        </div>
+                        <div class="p-4 space-y-3">
+                            <div class="flex justify-between items-start"><h3 class="text-lg font-semibold text-white truncate">${movie.title}</h3><span class="bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold">${movie.genre.toUpperCase()}</span></div>
+                            <div class="flex justify-between items-center text-gray-400 text-sm"><span>${generateStars(movie.rating)} (${movie.rating}/10)</span><span>${movie.year}</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lazyLoadImages();
+        }
+
+        function generateStars(rating) {
+            let stars = ''; const scaledRating = rating / 2;
+            for (let i = 1; i <= 5; i++) {
+                if (i <= scaledRating) stars += `<i class="fas fa-star text-yellow-400"></i>`;
+                else if (i - 0.5 <= scaledRating) stars += `<i class="fas fa-star-half-alt text-yellow-400"></i>`;
+                else stars += `<i class="far fa-star text-gray-500"></i>`;
+            }
+            return stars;
+        }
+
+        async function fetchMovies() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            try {
+                allMovies = await apiRequest('movies');
+                applyFilters();
+            } catch (error) {
+                loadingIndicator.innerHTML = `<p class="text-red-400">Failed to load movies. Is the backend server running?</p>`;
+            }
+        }
+        
+        const debounce = (func, delay) => { let timeout; return (...args) => { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), delay); }; };
+        
+        let isSignIn = true;
+        
+        function updateAuthForm() {
+            document.getElementById('authTitle').textContent = isSignIn ? 'Sign In' : 'Sign Up';
+            document.getElementById('authSubmitBtn').textContent = isSignIn ? 'Sign In' : 'Sign Up';
+            document.getElementById('authToggleText').textContent = isSignIn ? "Don't have an account?" : "Already have an account?";
+            document.getElementById('authToggleBtn').textContent = isSignIn ? 'Sign Up' : 'Sign In';
+        }
+
+        function lazyLoadImages() {
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target;
+                        img.src = img.dataset.src;
+                        img.classList.remove('lazy');
+                        observer.unobserve(img);
+                    }
+                });
+            });
+            document.querySelectorAll('img.lazy').forEach(img => observer.observe(img));
+        }
+
+        function openModal(modalId) { document.getElementById(modalId).classList.remove('hidden'); }
+        function closeModal(modalId) { document.getElementById(modalId).classList.add('hidden'); }
+        
+        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+        function scrollToMovies() { document.getElementById('movies').scrollIntoView(); }
+
+        async function openMovieDetails(movieId) {
+            apiRequest(`movies/${movieId}/click`, 'POST').catch(console.error);
+
+            const contentDiv = document.getElementById('details-modal-content');
+            contentDiv.innerHTML = `<div class="text-center p-8"><i class="fas fa-spinner fa-spin text-4xl"></i></div>`;
+            openModal('details-modal');
+
+            try {
+                const movie = await apiRequest(`movies/${movieId}`);
+                const reactions = await apiRequest(`movies/${movieId}/reactions`);
+                const comments = await apiRequest(`movies/${movieId}/comments`);
+                
+                contentDiv.innerHTML = `
+                    <button onclick="closeModal('details-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl z-10">&times;</button>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="md:col-span-1"><img src="${movie.poster_url}" alt="${movie.title}" class="w-full h-auto rounded-xl shadow-lg"></div>
+                        <div class="md:col-span-2">
+                            <h1 class="text-4xl font-bold text-white mb-2">${movie.title} (${movie.year})</h1>
+                            <div class="flex items-center space-x-4 mb-4"><span class="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">${movie.genre.toUpperCase()}</span><span class="text-yellow-400 font-bold"><i class="fas fa-star"></i> ${movie.rating}/10</span></div>
+                            <p class="text-gray-300 leading-relaxed mb-8">${movie.description}</p>
+                            
+                            <div class="space-y-4">
+                                ${movie.watch_url ? `<a href="${movie.watch_url}" target="_blank" class="flex items-center justify-between w-full bg-green-600 text-white p-4 rounded-lg font-bold text-lg"><span>Watch Now</span><i class="fas fa-play-circle"></i></a>` : ''}
+                                <h2 class="text-2xl font-semibold text-white pt-4 border-b-2 border-red-500 pb-2">Download Links</h2>
+                                ${movie.link_720p ? `<a href="${movie.link_720p}" target="_blank" class="flex items-center justify-between w-full bg-blue-600 text-white p-4 rounded-lg font-bold text-lg"><span>Download in 720p</span><i class="fas fa-download"></i></a>` : ''}
+                                ${movie.link_1080p ? `<a href="${movie.link_1080p}" target="_blank" class="flex items-center justify-between w-full bg-purple-600 text-white p-4 rounded-lg font-bold text-lg"><span>Download in 1080p</span><i class="fas fa-download"></i></a>` : ''}
+                                ${movie.link_4k ? `<a href="${movie.link_4k}" target="_blank" class="flex items-center justify-between w-full bg-indigo-600 text-white p-4 rounded-lg font-bold text-lg"><span>Download in 4K</span><i class="fas fa-download"></i></a>` : ''}
+                                ${!movie.link_720p && !movie.link_1080p && !movie.link_4k ? '<p class="text-gray-400">No download links available.</p>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-10 pt-6 border-t border-gray-700">
+                        <h2 class="text-2xl font-semibold text-white mb-4">Did you Like it?</h2>
+                        <div id="reaction-section" class="flex justify-around items-center bg-gray-800 p-4 rounded-lg mb-6">
+                            ${renderReactionButton('excellent', '🔥', 'Excellent', reactions.excellent || 0)}
+                            ${renderReactionButton('loved', '😍', 'Loved', reactions.loved || 0)}
+                            ${renderReactionButton('thanks', '👍', 'Thanks', reactions.thanks || 0)}
+                            ${renderReactionButton('wow', '😮', 'Wow', reactions.wow || 0)}
+                            ${renderReactionButton('sad', '😢', 'Sad', reactions.sad || 0)}
+                        </div>
+                        <h2 class="text-2xl font-semibold text-white mb-4">${comments.length} Comments</h2>
+                        <div id="comment-section">
+                            <div id="comment-summary-container" class="mb-4"></div>
+                            ${currentUser && comments.length > 1 ? `<button id="summarize-btn" onclick="handleSummaryClick(${movie.id})" class="mb-4 bg-gradient-to-r from-purple-500 to-indigo-500 text-white py-2 px-4 rounded-lg font-semibold">✨ Summarize Comments</button>` : ''}
+                            
+                            ${currentUser ? `
+                            <form id="comment-form" class="mb-6">
+                                <textarea id="comment-text" class="form-input w-full p-3 rounded-lg" placeholder="Join the discussion..." required></textarea>
+                                <button type="submit" class="mt-2 bg-red-500 text-white py-2 px-4 rounded-lg font-semibold">Post Comment</button>
+                            </form>
+                            ` : '<p class="text-center text-gray-400 bg-gray-800 p-4 rounded-lg">You must be signed in to comment.</p>'}
+                            <div id="comments-list" class="space-y-4">${comments.map(renderComment).join('')}</div>
+                        </div>
+                    </div>
+                `;
+                if (currentUser) {
+                    document.getElementById('comment-form')?.addEventListener('submit', (e) => handleCommentSubmit(e, movie.id));
+                    document.querySelectorAll('.reaction-btn').forEach(btn => btn.addEventListener('click', () => handleReactionClick(movie.id, btn.dataset.reaction)));
+                }
+            } catch (error) {
+                contentDiv.innerHTML = `<p class="text-center text-red-400 text-2xl">${error.message}</p>`;
+            }
+        }
+
+        function renderReactionButton(type, emoji, text, count) {
+            return `<button data-reaction="${type}" class="reaction-btn text-center text-gray-400 hover:text-white"><span class="text-3xl">${emoji}</span><span class="block text-sm font-semibold">${text}</span><span class="block text-xs font-bold">${count}</span></button>`;
+        }
+
+        function renderComment(comment) {
+            return `<div class="flex space-x-3"><div class="flex-shrink-0"><div class="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center"><i class="fas fa-user text-gray-400"></i></div></div><div><p class="font-semibold text-white">${comment.email.split('@')[0]}</p><p class="text-gray-300">${comment.comment_text}</p><p class="text-xs text-gray-500 mt-1">${new Date(comment.created_at).toLocaleString()}</p></div></div>`;
+        }
+
+        async function handleCommentSubmit(event, movieId) {
+            event.preventDefault();
+            const commentText = document.getElementById('comment-text');
+            if (!commentText.value.trim()) return;
+            await apiRequest(`movies/${movieId}/comments`, 'POST', { comment_text: commentText.value });
+            commentText.value = '';
+            openMovieDetails(movieId);
+        }
+
+        async function handleReactionClick(movieId, reactionType) {
+            await apiRequest(`movies/${movieId}/reactions`, 'POST', { reaction_type: reactionType });
+            openMovieDetails(movieId);
+        }
+        
+        async function handleSummaryClick(movieId) {
+            const btn = document.getElementById('summarize-btn');
+            const container = document.getElementById('comment-summary-container');
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Summarizing...`;
+            btn.disabled = true;
+            try {
+                const result = await apiRequest(`movies/${movieId}/summarize-comments`, 'POST');
+                container.innerHTML = `<div class="p-4 bg-indigo-900/50 border border-indigo-700 rounded-lg"><p class="font-semibold">✨ AI Summary:</p><p class="text-gray-300">${result.summary}</p></div>`;
+            } catch (error) {
+                container.innerHTML = `<p class="text-red-400">Could not generate summary.</p>`;
+            } finally {
+                btn.remove(); // Remove button after use
+            }
+        }
+
+        function applyFilters() {
+            let filteredMovies = allMovies;
+            if (currentCategoryFilter !== 'all') {
+                filteredMovies = filteredMovies.filter(m => m.category === currentCategoryFilter);
+            }
+            if (currentGenreFilter !== 'all') {
+                filteredMovies = filteredMovies.filter(m => m.genre === currentGenreFilter);
+            }
+            renderMovies(filteredMovies);
+        }
+
+        async function fetchMovieAnalytics() {
+            const container = document.getElementById('analytics-container');
+            try {
+                const analytics = await apiRequest('analytics/movie-clicks');
+                if (analytics.length === 0) {
+                    container.innerHTML = `<p class="text-gray-400">No movie clicks recorded yet.</p>`;
+                    return;
+                }
+                container.innerHTML = analytics.map(item => `
+                    <div class="flex justify-between items-center bg-gray-800 p-2 rounded">
+                        <span class="font-medium">${item.title}</span>
+                        <span class="font-bold text-green-400">${item.click_count} clicks</span>
+                    </div>
+                `).join('');
+            } catch (error) {
+                container.innerHTML = `<p class="text-red-400">${error.message}</p>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const searchInput = document.getElementById('search-input');
+            const searchResultsContainer = document.getElementById('search-results');
+            const browseMoviesBtn = document.getElementById('browse-movies-btn');
+
+            const debouncedSearch = debounce(() => {
+                const term = searchInput.value.toLowerCase();
+                
+                if (term.length > 0) {
+                    browseMoviesBtn.style.display = 'none';
+                } else {
+                    browseMoviesBtn.style.display = 'block';
+                }
+
+                if (term.length < 2) {
+                    searchResultsContainer.innerHTML = '';
+                    searchResultsContainer.classList.add('hidden');
+                    applyFilters(); 
+                    return;
+                }
+                
+                const filtered = allMovies.filter(m => m.title.toLowerCase().includes(term));
+                renderMovies(filtered); 
+                
+                if(filtered.length > 0) {
+                    searchResultsContainer.innerHTML = filtered.slice(0, 5).map(movie => `
+                        <div onclick="openMovieDetails(${movie.id}); hideSearchResults();" class="search-result-item p-3 flex items-center space-x-3 cursor-pointer">
+                            <img src="${movie.poster_url}" class="w-10 h-14 object-cover rounded">
+                            <span>${movie.title}</span>
+                        </div>
+                    `).join('');
+                    searchResultsContainer.classList.remove('hidden');
+                } else {
+                    searchResultsContainer.innerHTML = '<p class="p-3 text-gray-400">No results found.</p>';
+                    searchResultsContainer.classList.remove('hidden');
+                }
+            }, 300);
+            searchInput.addEventListener('keyup', debouncedSearch);
+
+            document.addEventListener('click', (e) => {
+                if (!document.getElementById('search-container').contains(e.target)) {
+                    hideSearchResults();
+                }
+            });
+            
+            document.getElementById('adminPanelBtn')?.addEventListener('click', () => { openModal('admin-panel'); fetchMovieAnalytics(); });
+            document.getElementById('adminPanelBtnMobile')?.addEventListener('click', () => { openModal('admin-panel'); fetchMovieAnalytics(); });
+
+            document.getElementById('omdb-fetch-btn')?.addEventListener('click', async () => {
+                const title = document.getElementById('omdb-search-input').value;
+                if (!title) return;
+                const resultsContainer = document.getElementById('omdb-results-container');
+                resultsContainer.innerHTML = `<p class="text-center"><i class="fas fa-spinner fa-spin"></i></p>`;
+                try {
+                    const results = await apiRequest(`omdb/search/${title}`);
+                    resultsContainer.innerHTML = results.map(movie => `
+                        <div class="p-2 flex items-center space-x-3 cursor-pointer search-result-item" onclick='fillFormWithOMDb(${JSON.stringify(movie)})'>
+                            <img src="${movie.Poster}" class="w-10 h-14 object-cover rounded">
+                            <span>${movie.Title} (${movie.Year})</span>
+                        </div>
+                    `).join('');
+                } catch (error) {
+                    resultsContainer.innerHTML = `<p class="text-red-400">${error.message}</p>`;
+                }
+            });
+
+            document.querySelectorAll('.category-filter').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.category-filter').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentCategoryFilter = btn.dataset.category;
+                    applyFilters();
+                });
+            });
+
+            document.querySelectorAll('.genre-filter').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.genre-filter').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentGenreFilter = btn.dataset.genre;
+                    applyFilters();
+                });
+            });
+
+            document.getElementById('authForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('authEmail').value;
+                const password = document.getElementById('authPassword').value;
+                const endpoint = isSignIn ? 'auth/login' : 'auth/signup';
+                try {
+                    const result = await apiRequest(endpoint, 'POST', { email, password });
+                    if (isSignIn) { currentUser = result.user; } 
+                    else { alert('Sign up successful! Please sign in.'); isSignIn = true; updateAuthForm(); }
+                    updateUIForAuthState();
+                    closeModal('authModal');
+                } catch (error) { alert('Failed: ' + error.message); }
+            });
+
+            document.getElementById('authToggleBtn')?.addEventListener('click', () => { isSignIn = !isSignIn; updateAuthForm(); });
+            document.getElementById('signOutBtn')?.addEventListener('click', async () => { await apiRequest('auth/logout', 'POST'); currentUser = null; updateUIForAuthState(); });
+            document.getElementById('signOutBtnMobile')?.addEventListener('click', () => document.getElementById('signOutBtn').click());
+            document.getElementById('signInBtn')?.addEventListener('click', () => { isSignIn = true; updateAuthForm(); openModal('authModal'); });
+            document.getElementById('signInBtnMobile')?.addEventListener('click', () => document.getElementById('signInBtn').click());
+            document.getElementById('requestMovieBtnNav')?.addEventListener('click', () => openModal('requestModal'));
+            document.getElementById('requestMovieBtnMobile')?.addEventListener('click', () => openModal('requestModal'));
+            document.getElementById('requestMovieBtnFooter')?.addEventListener('click', () => openModal('requestModal'));
+            document.getElementById('request-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const message = document.getElementById('request-message').value.trim();
+                if (!message) return;
+                try {
+                    await apiRequest('requests', 'POST', { message });
+                    alert('Request submitted successfully!');
+                    closeModal('requestModal');
+                    e.target.reset();
+                } catch (error) {
+                    alert('Failed to submit request: ' + error.message);
+                }
+            });
+            document.getElementById('movie-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const movieData = {
+                    id: document.getElementById('movie-id').value || null,
+                    title: document.getElementById('movie-title').value,
+                    description: document.getElementById('movie-description').value,
+                    genre: document.getElementById('movie-genre').value,
+                    category: document.getElementById('movie-category').value,
+                    rating: parseFloat(document.getElementById('movie-rating').value),
+                    year: parseInt(document.getElementById('movie-year').value),
+                    link_720p: document.getElementById('movie-link-720p').value,
+                    link_1080p: document.getElementById('movie-link-1080p').value,
+                    link_4k: document.getElementById('movie-link-4k').value,
+                    watch_url: document.getElementById('watch-url').value,
+                    poster_url: document.getElementById('movie-poster-url').value
+                };
+                await apiRequest('movies', 'POST', movieData);
+                closeModal('admin-panel'); fetchMovies(); document.getElementById('movie-form').reset();
+            });
+
+            try {
+                const data = await apiRequest('auth/status');
+                currentUser = data.loggedIn ? data.user : null;
+            } catch (e) { currentUser = null; }
+            
+            updateUIForAuthState();
+            await fetchMovies();
+        });
+
+        async function fillFormWithOMDb(searchResult) {
+            const resultsContainer = document.getElementById('omdb-results-container');
+            resultsContainer.innerHTML = `<p class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Fetching details...</p>`;
+            try {
+                const fullDetails = await apiRequest(`omdb/details/${searchResult.imdbID}`);
+
+                document.getElementById('movie-title').value = fullDetails.Title || '';
+                document.getElementById('movie-year').value = fullDetails.Year || '';
+                document.getElementById('movie-poster-url').value = fullDetails.Poster || '';
+                document.getElementById('movie-description').value = fullDetails.Plot || '';
+                document.getElementById('movie-rating').value = fullDetails.imdbRating || '';
+
+                const genreSelect = document.getElementById('movie-genre');
+                const omdbGenres = (fullDetails.Genre || '').toLowerCase().split(', ');
+                const matchedGenre = Array.from(genreSelect.options).find(option => omdbGenres.includes(option.value));
+                if (matchedGenre) {
+                    genreSelect.value = matchedGenre.value;
+                } else {
+                    genreSelect.value = '';
+                }
+
+                resultsContainer.innerHTML = '';
+            } catch (error) {
+                resultsContainer.innerHTML = `<p class="text-red-400 p-3">${error.message}</p>`;
+            }
+        }
+
+        function hideSearchResults() {
+            const searchResultsContainer = document.getElementById('search-results');
+            searchResultsContainer.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
